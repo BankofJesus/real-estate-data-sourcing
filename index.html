@@ -1,0 +1,575 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>부동산 데이터 소싱 리서치 — 렌트캐스트는 어디서 데이터를 가져오는가</title><style>
+:root{--fg:#1a1a1a;--muted:#666;--line:#e3e3e3;--accent:#0b5cad;--bg:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:#f6f7f9;color:var(--fg);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Segoe UI",Roboto,sans-serif}
+.wrap{max-width:900px;margin:0 auto;background:var(--bg);padding:56px 64px 80px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+h1{font-size:30px;line-height:1.35;margin:0 0 8px;letter-spacing:-.02em}
+h2{font-size:22px;margin:52px 0 14px;padding-top:18px;border-top:2px solid var(--fg);letter-spacing:-.01em}
+h3{font-size:18px;margin:32px 0 10px;color:#111}
+h4{font-size:16px;margin:24px 0 8px}
+p,li{word-break:keep-all}
+blockquote{margin:18px 0;padding:14px 18px;background:#f3f6fa;border-left:4px solid var(--accent);color:#243;font-size:15px}
+blockquote p{margin:0}
+hr{border:0;border-top:1px solid var(--line);margin:36px 0}
+a{color:var(--accent);text-decoration:none;border-bottom:1px solid #bcd}
+a:hover{background:#eef5ff}
+code{background:#f1f3f5;padding:2px 5px;border-radius:4px;font-size:13.5px}
+pre{background:#17181a;color:#e8e8e8;padding:18px;border-radius:8px;overflow:auto;font-size:13px;line-height:1.5}
+pre code{background:none;padding:0;color:inherit}
+.tw{overflow-x:auto;margin:16px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;vertical-align:top}
+th{background:#f2f4f7;font-weight:600;white-space:nowrap}
+tr:nth-child(even) td{background:#fbfcfd}
+ul,ol{padding-left:22px;margin:12px 0}
+li{margin:5px 0}
+.meta{color:var(--muted);font-size:13.5px;margin-bottom:28px}
+@media(max-width:700px){.wrap{padding:28px 20px}h1{font-size:24px}}
+@media print{body{background:#fff}.wrap{box-shadow:none;padding:0}h2{page-break-after:avoid}table,pre{page-break-inside:avoid}}
+</style></head><body><div class="wrap"><h1 id="h0">부동산 데이터 소싱 리서치 — 렌트캐스트는 어디서 데이터를 가져오는가</h1>
+<blockquote>2026-12-04 · 미국 부동산 데이터 공급망 해부 + 캘리포니아 브로커 라이선스 기반 취득 설계<br>표기: <strong>[확인]</strong> 1차 원문 확인 · <strong>[정황]</strong> 정황 증거 · <strong>[추정]</strong> 추정</blockquote>
+<h2 id="h5">요약</h2>
+<ul>
+<li><strong>렌트캐스트는 MLS와 계약하지 않는다.</strong> 자사 API 문서에 "MLS에서 직접 받지 않는다"고 명시하고, 창업자는 소스가 <strong>카운티 공적기록 + 공개 매물 사이트</strong>라고 4차례 밝힌다.</li>
+<li>그들이 상품에서 <strong>사진·매물설명을 뺀 것</strong>이 핵심 전략이다. 저작권 있는 것을 빼야 "출처표기 없는 재판매"가 성립한다. 대신 소비자 앱에는 부적합해진다(사진 없음, 상태값 2개, 쇼잉 지시문 없음, 12~24시간 지연).</li>
+<li><strong>MLS 데이터 시세는 전국 월 약 $1만</strong>이다(RealEstateAPI의 전국 MLS 옵션). 렌트캐스트가 $74에 전국을 주는 건 MLS가 아니라 스크래핑·공적기록이기 때문이다.</li>
+<li><strong>우리는 CA 브로커 라이선스가 있어 계산이 달라진다.</strong> CRMLS participant가 되면 Trestle $85/월이 면제되고 URL당 $7만 남는다. 매물은 MLS, 보강재는 공적기록·벤더, 스크래핑은 MLS 밖·MVP·폴백으로 한정하는 2트랙이 정답이다.</li>
+<li><strong>돈 안 주고 직접 모으는 경로도 실재한다.</strong> LA·SANDAG·SB 카운티 공개 ArcGIS(무료) + Zillow sitemap·Redfin RSS(robots 허용). 3~4주면 매물·필지가 모인다. 단 사진은 여전히 회색지대, 쇼잉 지시문은 무료로 불가.</li>
+<li><strong>최대 미확인 리스크</strong>: 쇼잉 예약은 MLS 계약서의 열거된 use가 아니다 → 개발 전에 CRMLS 서면 승인 질의. 2026년 신설 12.11.1은 MLS 레코드의 AI 학습을 원칙 금지한다.</li>
+</ul>
+<h2 id="h14">목차</h2>
+<ol>
+<li><a href="#part1">본편 — 렌트캐스트 역추적과 공급망 전체 지도</a></li>
+<li><a href="#part2">실행안 — 무료/저비용 직접 수집 플레이북</a></li>
+<li><a href="#part3">의사결정 — 렌트캐스트 우선 전략 검토</a></li>
+<li><a href="#part4">부록 — 조사 산출물</a></li>
+</ol>
+<hr>
+<a id="part1"></a>
+<h4 id="h25">미국 부동산 데이터 공급망 해부 + 캘리포니아 브로커 라이선스를 가진 우리 팀의 취득 설계</h4>
+<blockquote>조사일 2026-12-04 (America/Los_Angeles) · 리드: lead · 조사: rentcast-hunter / mls-plumber / records-digger / legal-scout<br>표기: <strong>[확인]</strong> 1차 문서·원문 확인 · <strong>[정황]</strong> 정황 증거 기반 추론 · <strong>[추정]</strong> 추정<br>전제: 우리 회사는 <strong>캘리포니아 브로커/세일즈 라이선스 보유</strong>. 목적은 <strong>자사 앱 사용자에게 매물을 보여주고 쇼잉을 예약</strong>하는 것. 예산 미정.</blockquote>
+<hr>
+<h3 id="h33">0. 먼저 답부터</h3>
+<p><strong>렌트캐스트는 MLS와 계약해서 데이터를 받는 회사가 아니다.</strong> 그들은 스스로 그렇게 말한다.</p>
+<blockquote>"Although we do not retrieve our property listing data directly from the MLS, you should see comparable coverage between your local MLS feeds and our API."<br>— RentCast API Docs, Property Listings [확인]</blockquote>
+<blockquote>"Our property listing data is obtained from various public sources, including <strong>online feeds, records and directories</strong>, as well as other public domain information."<br>— 같은 문서 [확인]</blockquote>
+<blockquote>"We get our data from a variety of sources, including <strong>public records, tax assessors and online listing websites</strong>."<br>— 2022년 RentCast API FAQ (Wayback) [확인]</blockquote>
+<p>정리하면 이렇다.</p>
+<div class="tw"><table><thead><tr><th>데이터</th><th>렌트캐스트가 쓰는 것으로 보이는 소스</th><th>근거 강도</th></tr></thead><tbody><tr><td>매물(매매·임대)</td><td><strong>포털/리스팅 사이트 스크래핑</strong> (MLS 신디케이션 데이터가 포털에 뿌려진 것을 재수집)</td><td>강함 (아래 §2)</td></tr><tr><td>소유자·평가·세금·거래이력</td><td><strong>카운티 공적기록</strong> (직접 수집 또는 데이터 벤더 구매)</td><td>강함 (창업자 본인 진술)</td></tr><tr><td>에이전트·중개사 연락처</td><td>포털/중개사 사이트</td><td>정황 (자사 도메인 이메일이 예시값)</td></tr><tr><td>사진·매물 설명</td><td><strong>수집하지 않음</strong> (저작권 회피)</td><td>확인</td></tr><tr><td>AVM·렌트 추정</td><td>자체 모델 (위 데이터로 학습)</td><td>확인</td></tr><tr><td>시장 통계</td><td>자체 집계 (매물 스냅샷에서 계산)</td><td>확인</td></tr></tbody></table></div>
+<p><strong>핵심 판정 3줄</strong></p>
+<ol>
+<li>렌트캐스트의 사업은 "데이터 수집"이 아니라 <strong>"수집한 것을 라이선스 가능한 상품으로 가공하는 것"</strong>이다. 그들은 MLS 원본을 받는 대신, MLS 데이터가 이미 흘러나온 2차 표면(포털)과 1차 공적기록을 긁어 자기 DB를 만든다.</li>
+<li>그래서 렌트캐스트 API는 <strong>출처 표기 의무가 없고, 재판매·서브라이선스·AI 학습까지 허용</strong>한다. MLS IDX 피드로는 절대 줄 수 없는 라이선스다 [확인: RentCast API License §1].</li>
+<li><strong>우리는 렌트캐스트를 그대로 복제하면 안 된다.</strong> 우리는 라이선스가 있으므로, 매물은 MLS 정공법(IDX/VOW)으로 정확하게 받고, 공적기록·벤더는 보강재로만 쓰는 <strong>2트랙 구조</strong>가 맞다. 렌트캐스트류 스크래핑은 (a) MLS 밖 커버리지 (b) MLS 계약 전 MVP (c) 폴백에만 쓴다.</li>
+</ol>
+<hr>
+<h3 id="h64">0.1 조사 방법과 신뢰도</h3>
+<ul>
+<li><strong>1차 문서 우선</strong>: 렌트캐스트 자사 문서·약관·Wayback 스냅샷, CRMLS 규정 PDF·IDX 안내, MLS Grid 계약서·규칙 PDF, 카운티 데이터 포털, 포털 robots.txt/ToS를 직접 받아 인용했다.</li>
+<li><strong>검색 엔진 장애</strong>: 세션 내내 <code>web_search</code>가 401이었고 구글·빙·DDG·Brave는 캡차였다. 네이버 렌더·Marginalia·직접 URL·API(Reddit 아카이브 PullPush, HN Algolia)로 우회했다.</li>
+<li><strong>라벨링</strong>: 모든 주장에 [확인]/[정황]/[추정]을 붙였다. [확인]은 원문이 있는 것만.</li>
+<li><strong>한계</strong>: 렌트캐스트의 데이터 벤더 계약 상대, 크롤 대상 사이트 목록, 데이터 조직 규모는 비공개다. CRMLS VOW 수수료와 쇼잉 use 승인 가능성도 미확인이다.</li>
+<li>이 문서는 법률 자문이 아니다. 계약 전 CRMLS Data Licensing과 DRE 자문을 받아야 한다.</li>
+</ul>
+<h3 id="h72">1. 왜 이 질문이 중요한가 — "긁어오는 곳"에 따라 사업이 갈린다</h3>
+<p>부동산 데이터는 종류마다 법적 성질이 다르다.</p>
+<div class="tw"><table><thead><tr><th>성질</th><th>예시</th><th>우리가 할 수 있는 일</th></tr></thead><tbody><tr><td><strong>공공 사실</strong></td><td>필지 경계, 평가액, 세금, 등기된 거래가</td><td>수집·가공·재판매 자유도 높음 (단, 카운티별 계약·마스킹 존재)</td></tr><tr><td><strong>계약으로 통제되는 사실</strong></td><td>MLS의 호가·상태·DOM·에이전트</td><td>MLS 계약 범위 안에서만 표시·재판매. <strong>범위 밖 사용은 피드 상실</strong></td></tr><tr><td><strong>창작물</strong></td><td>사진, 3D 투어, 매물 설명문, 에이전트 비고</td><td>저작권 + MLS 규칙 11.5(d) + 사진작가 계약</td></tr><tr><td><strong>편집물(compilation)</strong></td><td>MLS 전체 DB</td><td>MLS가 저작권 보유. 개별 사실은 자유로워도 "전체 복제"는 별개</td></tr></tbody></table></div>
+<p>렌트캐스트는 이 넷을 <strong>한 덩어리로 섞어 "우리 데이터"라고 부르고 판다.</strong> 그게 가능한 이유는 그들이 MLS 계약자가 아니라, 2차 표면을 긁어 자기 편집물을 새로 만들었기 때문이다. 반대로 우리가 MLS 피드를 받는 순간, <strong>MLS 편집물에 대한 계약 의무가 붙는다.</strong></p>
+<p>이 차이를 무시하고 "렌트캐스트처럼 하자"고 하면 두 가지 사고가 난다.</p>
+<ul>
+<li>MLS 피드를 받아 놓고 앱 사용자에게 API로 재판매 → 계약 위반 (R1, H등급)</li>
+<li>스크래핑만으로 매물 검색 앱을 출시 → 철회 매물이 남고, 쇼잉 지시문이 없어 예약 기능이 논리적으로 성립하지 않음</li>
+</ul>
+<hr>
+<h3 id="h91">2. 렌트캐스트 역추적 — 증거를 층별로</h3>
+<h4 id="h93">2.1 그들이 공개한 문장의 변화</h4>
+<div class="tw"><table><thead><tr><th>시점</th><th>문구</th><th>해석</th></tr></thead><tbody><tr><td>2022-08 (Wayback API 페이지)</td><td>"public records, tax assessors and <strong>online listing websites</strong>"</td><td>초기엔 포털을 명시</td></tr><tr><td>2026-08 (현재 API 문서)</td><td>"public records, tax assessors and <strong>online directories</strong>"</td><td>표현을 흐림</td></tr><tr><td>2026-08 (현재 리스팅 문서)</td><td>"online feeds, records and directories" + "<strong>MLS에서 직접 받지 않는다</strong>"</td><td>"feeds"라는 단어로 오해를 유도하되 직접 부인</td></tr><tr><td>2025 (도움말)</td><td>"<strong>public sources</strong>, including online records, directories, and public domain information"</td><td>임대 매물도 동일 방식</td></tr></tbody></table></div>
+<p><strong>[확인]</strong> 모두 렌트캐스트 자사 문서. "public domain information"이라는 표현을 쓰는 게 특징인데, 미국에서 공적기록은 실제로 퍼블릭 도메인에 가깝다. 반면 매물은 퍼블릭 도메인이 아니다 — 그들은 이 둘을 뭉뚱그린다.</p>
+<h4 id="h104">2.2 스키마가 말해주는 것 — MLS를 안 받는데 MLS 필드가 있다</h4>
+<p>렌트캐스트 리스팅 응답에는 다음이 들어 있다 [확인: API 스키마].</p>
+<ul>
+<li><code>mlsName</code>, <code>mlsNumber</code> — MLS 이름과 매물 번호</li>
+<li><code>listingAgent.name / phone / email / website</code></li>
+<li><code>listingOffice.name / phone / email / website</code></li>
+<li><code>history</code>, <code>daysOnMarket</code>, <code>listedDate</code>, <code>removedDate</code></li>
+<li><code>createdDate</code> = "처음 <strong>목격되어</strong> 생성된 날짜", <code>lastSeenDate</code> = "마지막으로 <strong>활성으로 목격된</strong> 날짜"</li>
+</ul>
+<p><strong>MLS를 직접 받지 않는다면서 MLS 번호와 리스팅 에이전트 이메일까지 있다.</strong> 이 조합이 나올 수 있는 경로는 사실상 하나다. <strong>MLS 데이터가 실린 2차 표면을 긁었고, 그 표면이 MLS 속성 필드를 그대로 노출했다.</strong> (<code>listingAgent.email</code>의 예시값이 중개사 자체 도메인인 점도 이를 뒷받침한다 — 원천은 중개사 사이트·에이전트 디렉터리다.)</p>
+<p><strong>결정적 단서 3개</strong></p>
+<ol>
+<li><code>status</code> 값이 <strong><code>Active</code> / <code>Inactive</code> 딱 2개</strong>다. MLS 피드라면 Pending·Active Under Contract·Coming Soon이 있어야 한다. [확인]</li>
+<li><strong>사진이 없다. 매물 설명문도 없다.</strong> 스키마에 photo/image/description 필드가 존재하지 않는다. [확인]</li>
+<li><code>/properties</code>(공적기록)와 <code>/listings</code>(매물)가 <strong>완전히 분리된 테이블</strong>이고, 레코드 id가 <code>"5500-Grand-Lake-Dr,-San-Antonio,-TX-78244"</code> 같은 <strong>주소 슬러그</strong>다. MLS 피드를 축으로 삼는 회사의 설계(ListingId 중심)와 다르다. [확인]</li>
+</ol>
+<p><strong>속도도 이를 뒷받침한다.</strong> "신규 매물은 게시 후 12~24시간 내 수집" [확인]. MLS 직결이면 분 단위가 가능하지만, 포털 크롤링이면 이 지연이 자연스럽다.</p>
+<h4 id="h123">2.2b 사진을 뺀 것이 전략이다</h4>
+<p>창업자는 이렇게 말한다 [확인].</p>
+<blockquote>"all of the information we provide through our API … is <strong>public domain information</strong> … <strong>We do not provide other copyright-protected information</strong> … like photos, video tours, listing descriptions"</blockquote>
+<blockquote>"<strong>If you can live without photos</strong>, we provide nationwide sale and rental listing data … <strong>No licenses/restrictions on using this and you don't need any broker/agent affiliations.</strong>"</blockquote>
+<p><strong>저작권이 있는 것을 상품에서 아예 제외하면, 저작권 리스크도 상품에서 사라진다.</strong> 이것이 렌트캐스트 모델의 핵심 설계다. 대신 소비자용 앱에는 부적합하다 — 사진 없는 매물 앱은 성립하지 않는다.</p>
+<p>같은 이유로 그들은 <strong>"MLS 컴플라이언스는 내가 말할 수 없다"</strong>고 선을 긋고 [확인], API 약관에서 제3자 클레임의 조사·방어·화해 비용을 <strong>고객에게 전가</strong>한다 [확인: 약관].</p>
+<h4 id="h135">2.3 커버리지 주장의 균열</h4>
+<ul>
+<li>자사 주장: 전국 주거용 매물 <strong>96% 커버리지 목표</strong>, 1억 5천만 필지 [확인: 문서]</li>
+<li>실제 사용자 관측: "Mountain View에서 90일간 매도 4건. Zillow에는 약 150건이 보인다" / "Santa Clara 카운티 매도 커버리지가 <strong>5% 미만</strong>" [확인: r/RealEstateTechnology, 2025-11]</li>
+<li>창업자 답변: "매도 데이터는 <strong>카운티가 증서를 처리해 제3자 벤더에게 공개하는 속도</strong>에 달렸다. 몇 주~몇 달 지연된다. 즉시 필요하면 <strong>MLS/IDX가 유일한 선택</strong>" [확인]</li>
+</ul>
+<p>즉 <strong>매물은 포털 스크래핑, 거래(매도)는 공적기록</strong>이라는 이중 구조가 사용자 불만과 창업자 답변 양쪽에서 드러난다. 공적기록 기반 매도 데이터는 등기 지연 때문에 구조적으로 늦고, 빠진다.</p>
+<h4 id="h143">2.3b 문구는 왜 흐려졌나 — 98%에서 96%로</h4>
+<p>Wayback 추적 결과, 문서 표현은 이렇게 변했다 [확인].</p>
+<div class="tw"><table><thead><tr><th>시점</th><th>문구</th></tr></thead><tbody><tr><td>2022-08</td><td>"public records, tax assessors and <strong>online listing websites</strong>"</td></tr><tr><td>2023-10 ~ 2024-09</td><td>"<strong>some of the most popular real estate listing websites</strong>"</td></tr><tr><td>2024-11 ~ 현재</td><td>"online records and directories, and public domain information"</td></tr></tbody></table></div>
+<p>같은 기간 커버리지 목표는 <strong>98% → 96%로 하향</strong>됐다 [확인]. 2024-09 체인지로그에서 MLS 번호·에이전트·<code>owner.type</code>·매도 이력 필드가 대량 추가된 것도 이 시기다 [확인].</p>
+<p><strong>해석 [정황]</strong>: 초기엔 "인기 매물 사이트"라고 구체적으로 말했다. 이후 (a) 스크래핑 의존을 덜 드러내려는 마케팅 (b) 소스가 사이트 크롤링에서 신디케이션 피드로 일부 이동. 단정은 불가하다.</p>
+<h4 id="h157">2.4 회사·자금·파트너</h4>
+<ul>
+<li>운영 주체: <strong>Fortnoff Financial LLC</strong> [확인: API 약관]</li>
+<li>창업자/CEO: <strong>Anton Ivanov</strong>, GitHub <code>AntonAI</code> [확인]</li>
+<li>파트너: <strong>Cherre</strong>(부동산 데이터 통합 플랫폼)와 2024-12 제휴 보도자료 — 렌트캐스트가 <strong>데이터 공급자</strong>로 참여 [확인]</li>
+<li>같은 계열 서비스: <strong>DealCheck</strong>(부동산 투자 분석 앱) — 렌트캐스트 푸터에 상호 링크 [확인]</li>
+<li>자사 표현: "140M+ 필지" (2024) → "150M+" (2026) [확인]</li>
+</ul>
+<p><strong>해석 [정황]</strong>: Cherre 같은 B2B 데이터 플랫폼에 납품한다는 것은, 렌트캐스트가 "소비자용 장난감"이 아니라 <strong>라이선스 가능한 데이터 상품</strong>을 만들려는 회사라는 뜻이다. 실제로 약관이 그렇게 설계돼 있다.</p>
+<h4 id="h167">2.5 라이선스 전략 — 이게 진짜 무기다</h4>
+<p>RentCast API License §1은 허용 범위를 이렇게 열거한다 [확인].</p>
+<blockquote>(i) 파생물·보고서 작성 및 <strong>타 데이터와 결합</strong> / (ii) 내부 연구·분석 / (iii) <strong>직접 마케팅</strong> / (iv) <strong>제3자에게 서브라이선스·공개·표시·재판매·배포</strong> (공개·상업·유료 앱 포함) / (v) <strong>AI·ML 훈련·파인튜닝</strong> / (vi) 시스템 내 저장</blockquote>
+<p>그리고 마케팅 문구는 "<strong>attribution 없이</strong> 폭넓은 사용을 허용한다"고 못박는다 [확인].</p>
+<div class="tw"><table><thead><tr><th>항목</th><th>RentCast API</th><th>MLS IDX</th></tr></thead><tbody><tr><td>출처 표기</td><td>불필요</td><td><strong>필수</strong> (리스팅 브로커·사무소·연락처 인접 표기)</td></tr><tr><td>재판매/서브라이선스</td><td><strong>허용</strong></td><td>원칙 금지, 별도 승인</td></tr><tr><td>AI 학습</td><td><strong>명시 허용</strong></td><td>원칙 금지, 2026년 조항으로 제한적 예외</td></tr><tr><td>캐싱</td><td>제한 없음(합리적)</td><td>12~24시간 갱신 의무</td></tr><tr><td>최신성</td><td>12~24시간 지연</td><td>MLS 원본</td></tr><tr><td>가격</td><td>$74~$449/월 (1,000~25,000콜)</td><td>MLS 회비 + $7/URL/월</td></tr><tr><td>계약 해지 리스크</td><td>중간 (언제든 중단 가능)</td><td>높음 (피드 상실 = 서비스 사망)</td></tr></tbody></table></div>
+<p><strong>이 표가 렌트캐스트 사업의 본질이다.</strong> 그들은 "MLS의 의무"를 회피하고 "MLS의 가치"만 2차 표면에서 훔쳐 온다. 그 대가로 최신성과 정확성을 잃는다.</p>
+<h4 id="h187">2.6 창업자의 자기 진술 — 가장 강한 증거</h4>
+<p>Anton Ivanov는 Reddit에서 실명으로 반복 답변했다 [확인, 원문 보존].</p>
+<ul>
+<li>2024-02: "<strong>We source all of our own property data from places like public county records, recorded deeds, tax assessor databases, etc. We don't get it from other API providers.</strong>"</li>
+<li>2024-09: "No, we do not get our data directly from the MLS. It comes primarily from <strong>public county records, recorded deeds, tax assessor databases, and online real estate listing websites.</strong>"</li>
+<li>2025-11: "sold data availability will highly depend on how quickly the <strong>local county records (where we get this info)</strong> process and record executed deeds … If you need sold data immediately … your only option would be a local MLS or IDX feed"</li>
+<li>2025-12: "our coverage should be comparable or better than local MLSs (<strong>mainly because we pick up listings that are not on the MLS</strong>)"</li>
+</ul>
+<p><strong>즉 "우리는 MLS 밖에서 수집한다"를 창업자가 4번 말했다.</strong> 여기에 (a) 사진 미제공 (b) Active/Inactive 2값 (c) lastSeenDate (d) 주소 슬러그 id가 겹치면, 수집 방법은 <strong>포털·중개사 사이트 크롤링 + 카운티 벤더 벌크</strong>로 수렴한다. [정황]</p>
+<h4 id="h198">2.7 재구성한 파이프라인 [추정]</h4>
+<pre><code>[입력]
+ (A) 카운티 assessor/recorder 벌크 (세무롤·증서·소유자·속성)
+ (B) 공개 매물 사이트 크롤 + 신디케이션 피드 (호가·상태·DOM·에이전트)
+        │  ※ 사진·설명·투어는 수집하지 않음
+        ▼
+[정규화]  ArcGIS 지오코딩 · 자체 주소 파서(오타·시/군 보정) · FIPS 부여
+        ▼
+[결합]  주소 → 필지 마스터레코드 해석(APN 부착)
+        매물을 필지에 붙이고 이벤트를 날짜 키로 적재, Active/Inactive로 단순화
+        ▼
+[파생]  AVM·렌트추정(주변 매물 유사도 가중) · zip 단위 시장통계
+        ▼
+[서빙]  GCP Cloud Run API + 키/IP 제한 + Zapier·MCP·Cherre 유통</code></pre>
+<p>핵심 설계 포인트 3개:</p>
+<ol>
+<li><strong>주소가 조인 키</strong>다. APN과 정규화 주소로 공적기록과 매물을 붙인다.</li>
+<li><strong>관측 시각이 자산</strong>이다. 매일 재수집해 <code>lastSeenDate</code>·<code>removedDate</code>·DOM을 만든다. 삭제 감지가 난제다.</li>
+<li><strong>저작물을 빼는 것이 라이선스 전략</strong>이다. 사진·설명을 안 담으니 "출처표기 없는 재판매"가 성립한다.</li>
+</ol>
+<h4 id="h221">2.8 경쟁 구도 — 렌트캐스트가 싸구려인 이유</h4>
+<p>렌트캐스트와 같은 자리에 있으려는 회사들은 이미 여럿이고, 가격이 형성돼 있다.</p>
+<div class="tw"><table><thead><tr><th>서비스</th><th>가격</th><th>데이터</th><th>라이선스 성격</th></tr></thead><tbody><tr><td><strong>RentCast</strong></td><td>$74~$449/월</td><td>포털 스크래핑 + 공적기록</td><td>출처표기 불필요·재판매 허용</td></tr><tr><td><strong>RealEstateAPI</strong></td><td>$599/월~ / $0.10/레코드</td><td>공적기록·모기지·거래·소유자</td><td>"복잡한 데이터 라이선스 협상 없음"</td></tr><tr><td><strong>Repliers</strong></td><td>약 $200/월</td><td><strong>MLS 데이터</strong> (지역 한정)</td><td>MLS 규칙 준수 필요</td></tr><tr><td><strong>PropData</strong></td><td>$49/월 정액</td><td>Zillow ZORI·HUD·Realtor·Redfin·Census·FHFA·자체 assessor 파이프라인</td><td>집계 위주</td></tr><tr><td><strong>RealEstateAPI의 MLS 전국 옵션</strong></td><td><strong>+$10,000/월</strong></td><td>전국 MLS</td><td>MLS 계약</td></tr></tbody></table></div>
+<p><strong>읽는 법</strong>: MLS 데이터는 "전국 단위로 사면 월 $1만"이 시세다. 렌트캐스트가 $74에 전국을 주는 이유는 MLS가 아니라 <strong>스크래핑·공적기록</strong>이기 때문이다. 즉 <strong>싼 것은 데이터가 아니라 책임 회피</strong>다.</p>
+<p>반대로 말하면, 우리가 MLS 계약자가 되면 <strong>$1만짜리 전국 MLS 데이터의 캘리포니아 부분</strong>을 훨씬 싸게, 더 정확하게 확보한다. 문제는 캘리포니아 밖인데, 그건 스크래핑 또는 벤더로 덮고 전국 확장 시점에 타 MLS에 순차 가입한다.</p>
+<h4 id="h237">2.9 기술 흔적 — 규모의 실체</h4>
+<div class="tw"><table><thead><tr><th>관측</th><th>값</th><th>의미</th></tr></thead><tbody><tr><td><code>api.rentcast.io</code> 헤더</td><td><code>server: Google Frontend</code>, <code>x-cloud-trace-context</code></td><td>API는 GCP(Cloud Run 계열)</td></tr><tr><td><code>www.rentcast.io</code></td><td><code>server: cloudflare</code>, <code>x-lambda-id</code>, Webflow 흔적</td><td>마케팅 사이트는 Webflow, 데이터 파이프라인과 분리</td></tr><tr><td>앱 번들</td><td>Angular + Firebase + <code>geocode.arcgis.com</code> + Google Street View</td><td>주소 정규화는 <strong>Esri</strong>, 지도는 Google</td></tr><tr><td>sitemap</td><td>28개 URL, 필지별 SEO 페이지 없음</td><td>매물 롱테일 트래픽이 아니라 API B2B 의존</td></tr><tr><td>GitHub 조직</td><td>저장소 2개(문서용), 커밋 전부 창업자 단독</td><td>데이터 조직 실체는 비공개</td></tr></tbody></table></div>
+<p>[확인: 01-rentcast.md §5~6]</p>
+<p><strong>해석</strong>: 마케팅·앱·API가 전부 분리된 얇은 조직이다. "데이터 회사"라기보다 <strong>얇은 소프트웨어 위에 데이터 라이선스를 얹은 회사</strong>다. 그래서 사진·설명을 뺄 수 있었고, 약관으로 책임을 전가할 수 있었다. [추정]</p>
+<hr>
+<h3 id="h253">3. 부동산 데이터 공급망 전체 지도</h3>
+<h4 id="h255">3.1 5개 계층</h4>
+<div class="tw"><table><thead><tr><th>계층</th><th>누가</th><th>무엇을 주는가</th><th>무엇을 못 주는가</th><th>접근 조건</th></tr></thead><tbody><tr><td><strong>L1 원천 — MLS</strong></td><td>CRMLS 등 전국 480개 MLS</td><td>호가·상태·DOM·에이전트·쇼잉 지시문·사진</td><td>(거의 다 줌. 단 회원·계약 필요)</td><td><strong>브로커 자격 + 회원 승인 + 데이터 라이선스</strong></td></tr><tr><td><strong>L2 유통 레일</strong></td><td>Trestle(Cotality), Spark(FBS), MLS Grid, Bridge(Zillow)</td><td>L1을 기술적으로 배달</td><td>자격을 대신 주지는 않음</td><td>MLS별 계약, 벤더는 후원 필요</td></tr><tr><td><strong>L3 공적기록</strong></td><td>카운티 assessor/recorder</td><td>필지·구조물·평가·세금·등기 거래</td><td>호가·상태·사진·에이전트·쇼잉</td><td>카운티별 신청·계약·수수료, 일부 마스킹</td></tr><tr><td><strong>L4 데이터 브로커</strong></td><td>ATTOM, BatchData, DataTree, Regrid, Lightbox, PropStream</td><td>L3의 전국판 + 모기지·압류·AVM</td><td>MLS 최신성</td><td>유료(공개 단가~견적), 재판매 조항 협상</td></tr><tr><td><strong>L5 포털 스크래핑</strong></td><td>Zillow/Redfin/Realtor.com</td><td>L1이 뿌려진 표면 그대로</td><td>이력·정확성·법적 안정성</td><td>없음(기술적) / ToS·robots 리스크</td></tr><tr><td>(보조) 오픈데이터</td><td>Census, HUD, FHFA, FEMA, OSM, TIGER</td><td>인구·지오·홍수·가격지수</td><td>개별 매물</td><td>무료</td></tr></tbody></table></div>
+<p><strong>돈과 법이 집중되는 지점은 L1이다.</strong> L2~L5는 전부 L1의 그림자이거나 대체재다. 렌트캐스트는 L3+L4+L5로 L1을 우회한 회사고, 그 대가를 §2.3의 커버리지 균열로 치르고 있다.</p>
+<h4 id="h268">3.2 L1의 실체 — CRMLS</h4>
+<ul>
+<li>구독자 93,000+ 명, 39개 Association 경유 [확인]</li>
+<li>IDX 데이터 범위: Active / Active Under Contract / Pending + <strong>2012년 이후 Sold</strong> [확인]</li>
+<li><strong>IDX에는 agent remarks·showing instructions가 없다</strong> [확인] ← 쇼잉 앱의 결정적 제약</li>
+<li>IDX 4개 옵션 중 유일하게 쓸 만한 것(옵션 4, RESO 피드)은 <strong>CRMLS 데이터 라이선스 계약 선행</strong> [확인]</li>
+<li>비용: <strong>$7/URL/월</strong> (2 URL 무료) + <strong>Trestle $85/월</strong> — 단 <strong>브로커는 피드 2개 무료</strong> [확인]</li>
+</ul>
+<p><strong>즉 브로커가 되면 Trestle $85이 사라지고 URL당 $7만 남는다.</strong> 우리가 라이선스를 가진 것이 여기서 85% 할인으로 환산된다.</p>
+<h4 id="h278">3.3 L3 공적기록 — 5개 카운티 실측</h4>
+<div class="tw"><table><thead><tr><th>카운티</th><th>등급</th><th>실측 결과</th></tr></thead><tbody><tr><td><strong>Riverside</strong></td><td><strong>A</strong></td><td>데이터 카탈로그 전면 공개, 파일당 $66, 주간 갱신, 매매가 포함, CPRA 계약서 3종. <strong>벤치마크</strong></td></tr><tr><td><strong>San Bernardino</strong></td><td>B+</td><td>필지 84만 무료. 단 <code>OwnerName</code>이 <strong>전량</strong> "Protected Per CA Gov Code 7928.205"로 마스킹 — 실사용 0건</td></tr><tr><td><strong>LA</strong></td><td>C+</td><td>필지 486만 무료(세계 최고 수준). 레코더는 "온라인 인덱스 미제공" 공식 선언. 검색 $0.50/성명</td></tr><tr><td><strong>San Diego</strong></td><td>C</td><td>assessor 데이터를 <strong>ParcelQuest</strong>에 위탁. SANDAG 무료 GIS(109만 건)로 우회</td></tr><tr><td><strong>Orange</strong></td><td>C</td><td>assessor를 ParcelQuest에 위탁, 온라인 유료. GIS 서버 3개 전부 접속 불가</td></tr></tbody></table></div>
+<p><strong>통설이 깨지는 지점</strong>: "공적기록은 다 열려 있다"가 아니다. 소유자 이름은 카운티별로 마스킹되고, 레코더 인덱스는 온라인에 없다. <strong>소유자 필드를 기대하면 5개 카운티 중 1곳(Riverside)만 즉시 된다.</strong></p>
+<h4 id="h290">3.4 L4 브로커 — 가격은 여기까지다</h4>
+<div class="tw"><table><thead><tr><th>벤더</th><th>공개 단가</th><th>재판매</th></tr></thead><tbody><tr><td>BatchData</td><td>$1,000/10만 건 ~ $10,000/300만 건</td><td>API 중심, 계약 확인</td></tr><tr><td>DataTree</td><td>건당 $4~$22, 구독 $25~$50/월</td><td>단건 재판매 불가</td></tr><tr><td>Regrid</td><td>$375~$500/월 (2,000건)</td><td>계약</td></tr><tr><td>PropStream</td><td>$99~$699/월</td><td>웹앱 중심, 사실상 불가</td></tr><tr><td>ATTOM / CoreLogic / ICE / Lightbox</td><td><strong>공개 가격 없음</strong> (30일 무료키 + 견적)</td><td>벌크 라이선스로 포털 운영은 허용</td></tr></tbody></table></div>
+<p>전국 1,000만 건을 한 번에 받으면 BatchData 기준 대략 $1,000 수준 [추정]. 카운티 $66/파일과 비교하면 <strong>대량에서는 브로커가 압도적으로 싸다.</strong></p>
+<h4 id="h302">3.5 L5 포털 — 전부 "금지"다</h4>
+<ul>
+<li>Zillow robots: Allow 목록 외 전부 <code>Disallow: /</code>, <code>Crawl-delay: 1</code> [확인]</li>
+<li>Redfin ToS §2.3.5: "사전 서면 허가 없으면 금지" [확인]</li>
+<li>Realtor.com robots: 첫 줄이 "unauthorized" 경고 [확인]</li>
+<li>공개 데이터셋(Zillow Research, Redfin Data Center)은 <strong>지역 집계</strong>지 매물 원장이 아님 [확인]</li>
+<li>실제 스크래퍼 시장: Apify Zillow 약 $0.90/1,000건 [확인]</li>
+</ul>
+<p><strong>포털 3사 모두 ToS상 스크래핑 금지인데 다들 한다.</strong> 이유는 (a) 사실 데이터는 저작권이 얇고 (b) 적발·제재가 드물며 (c) C&amp;D를 받으면 멈추면 그만이기 때문이다. 다만 <strong>사진은 예외</strong>다 — VHT v. Zillow에서 사진 무단 전시는 직접침해로 배심 평결이 나왔다 [확인].</p>
+<hr>
+<h3 id="h314">4. 그래서 우리는 어디서 가져와야 하나</h3>
+<h4 id="h316">4.1 우리가 가진 것과 없는 것</h4>
+<div class="tw"><table><thead><tr><th>있음</th><th>없음</th></tr></thead><tbody><tr><td>CA 브로커/세일즈 라이선스 → MLS participant 자격</td><td>MLS 회원 자격 (아직)</td></tr><tr><td>앱·쇼잉 예약이라는 명확한 use case</td><td>쇼잉 use의 계약상 명시 (미확인)</td></tr><tr><td>—</td><td>전국 커버리지 (CRMLS는 CA 광역 + data share)</td></tr></tbody></table></div>
+<p><strong>라이선스가 판을 바꾼다.</strong> 무면허 SaaS는 벤더 재판매·브로커 후원에 갇히지만, 우리는 <strong>계약 당사자</strong>가 될 수 있다. 대신 광고 표기·감독 의무가 붙는다 (§6).</p>
+<h4 id="h326">4.2 2트랙 아키텍처</h4>
+<pre><code>┌─ TRACK A: 매물 (정확성·최신성·법적 안전) ────────────────┐
+│  CRMLS participant 등록 → IDX(공개) + VOW(로그인) 분리     │
+│  Trestle RESO 피드 + CRMLS 데이터 라이선스 계약            │
+│  12시간 갱신, 리스팅 브로커 인접 표기, 철회 즉시 무효화     │
+│  로그인 사용자에겐 VOW(쇼잉 지시문 포함)                   │
+└──────────────────────────────────────────────────────────┘
+┌─ TRACK B: 보강재 (커버리지·AVM·오프마켓) ───────────────┐
+│  L3 카운티 공적기록 (Riverside부터) + L4 벤더(BatchData)   │
+│  L5 스크래핑은 (a) MLS 밖 지역 (b) MVP (c) 폴백에만        │
+│  결과물은 &quot;우리 파생 DB&quot; — MLS 원본과 분리 저장            │
+└──────────────────────────────────────────────────────────┘</code></pre>
+<p><strong>두 트랙을 물리적으로 분리하는 이유</strong>: MLS 데이터는 계약상 재판매·AI학습이 막혀 있고, 공적기록·벤더 데이터는 상대적으로 자유롭다. 섞어 저장하면 어느 쪽 규칙이 적용되는지 모호해진다. <strong>출처 태그를 필드 단위로 달고, 파생물에는 "MLS 유래 필드" 목록을 유지한다.</strong></p>
+<h4 id="h344">4.3 무엇을 어디에 쓰고, 무엇을 못 쓰나</h4>
+<div class="tw"><table><thead><tr><th>목적</th><th>Track A (MLS)</th><th>Track B (공적기록·벤더)</th><th>금지/주의</th></tr></thead><tbody><tr><td>앱 매물 검색 결과</td><td>✅ 원본</td><td>❌ 대체 불가</td><td>—</td></tr><tr><td>매물 상세·사진</td><td>✅</td><td>—</td><td>사진은 원권리자 허가 체인 확인</td></tr><tr><td>쇼잉 예약</td><td>✅ 지시문·연락처</td><td>—</td><td><strong>use 추가 서면승인 필요</strong></td></tr><tr><td>AVM</td><td>⚠️ 표시 목적 범위 내</td><td>✅ 학습·보정</td><td><strong>MLS 레코드 AI 학습은 12.11.1 4요건</strong></td></tr><tr><td>오프마켓 리드·소유자</td><td>❌ (소유자 필드 없음)</td><td>✅</td><td>카운티 마스킹</td></tr><tr><td>외부 API 재판매</td><td>⚠️ 별도 허가</td><td>✅</td><td>IDX 편집물 제3자 공유 금지</td></tr><tr><td>시장 통계</td><td>⚠️ 자체 집계는 가능</td><td>✅</td><td>원본 대량 재배포 주의</td></tr></tbody></table></div>
+<h4 id="h356">4.4 쇼잉 예약이 특별한 이유</h4>
+<p>쇼잉은 매물 데이터보다 요건이 많다.</p>
+<ul>
+<li><strong>IDX 피드에 쇼잉 지시문이 없다</strong> [확인: CRMLS]. 지시문은 agent-only 필드다.</li>
+<li><strong>Coming Soon / Hold는 쇼잉 자체가 금지</strong> [확인: 규칙 9.3]. 예약 버튼을 열면 오인 표시.</li>
+<li><strong>쇼잉·투어 제공에는 소비자와 서면 매수자 대리계약(보상 조항 포함)이 전제</strong> [확인: 규칙 9.1].</li>
+<li><strong>쇼잉 주선은 원칙적으로 Listing Broker 경유</strong> [확인: 규칙 9.8].</li>
+<li><strong>MLS 계약서의 열거된 use에 "쇼잉 예약"이 없다</strong> [확인: MLS Grid DLA]. "기타 use는 MLS 서면승인" 조항으로 붙여야 한다.</li>
+<li>업계 사업자(ShowingTime, BrokerBay)는 전부 <strong>MLS와 직접 계약</strong>한다. ShowingTime은 Zillow라는 <strong>면허 보유 모회사</strong>를 두고 있다 [확인].</li>
+</ul>
+<p><strong>결론: 쇼잉 예약이 제품 핵심이면 "MLS와 직접 계약하는 사업자"가 되어야 한다.</strong> ListHub 같은 퍼블리셔 경로로는 예약 요건을 못 채운다 (sold 데이터 없음·재신디케이션 금지·페이월 금지).</p>
+<h4 id="h369">4.5 만약 우리도 "데이터를 파는" 회사가 되려면</h4>
+<p>렌트캐스트처럼 API로 데이터를 팔려면, 표시용 데이터와 <strong>재판매 가능한 데이터</strong>를 구분해야 한다.</p>
+<div class="tw"><table><thead><tr><th>재료</th><th>재판매 가능성</th><th>방법</th></tr></thead><tbody><tr><td>카운티 공적기록</td><td>✅ (사실 데이터, 편집물 권리는 우리)</td><td>직접 수집·계약, 카운티별 재판매 조항 확인</td></tr><tr><td>상업 벤더 데이터</td><td>⚠️ 계약별</td><td>BatchData/ATTOM과 재판매(redistribution) 조항 협상</td></tr><tr><td>포털 스크래핑 데이터</td><td>⚠️ (사실은 자유, 편집물·사진은 위험)</td><td>사실 필드만 추출, 사진은 링크/허가</td></tr><tr><td>MLS 데이터</td><td>❌ 원칙 금지 (IDX) / ⚠️ VOW는 더 제한</td><td>MLS와 <strong>Publisher/재판매 라이선스</strong> 별도 계약</td></tr></tbody></table></div>
+<p><strong>실무 설계 3원칙</strong></p>
+<ol>
+<li><strong>DB를 두 개로 나눈다.</strong> <code>display_db</code>(MLS 원본, 표시 규칙 적용) / <code>product_db</code>(공적기록+벤더+자체 파생, 재판매 대상). MLS 필드가 product_db로 넘어가면 "MLS 유래" 태그를 유지한다.</li>
+<li><strong>파생물 소유권을 계약에 쓴다.</strong> MLS 계약은 파생물 권리를 MLS에 귀속시키는 조항이 흔하다(MLS Grid DLA §III(a)는 파생물을 MLS GRID에 영구 양도). "우리 AVM·지수·스코어는 우리 것"을 명문화하지 않으면 못 판다.</li>
+<li><strong>AI는 별도 트랙.</strong> MLS 레코드를 학습에 쓰려면 승인·요건 충족이 필요하다(CRMLS 12.11.1). 공적기록·벤더 데이터만으로 학습한 모델은 상대적으로 자유롭다. → <strong>AVM은 공적기록 라벨로 학습하고, MLS는 추론 피처로만 쓰는 구조</strong>가 안전하다.</li>
+</ol>
+<p>이 구조를 갖추면 "부동산 데이터 회사"가 될 수 있다. 다만 그 전에 <strong>매물 검색 앱이 MLS 계약을 이겨야</strong> 하고, 그게 §6 로드맵이다.</p>
+<hr>
+<h3 id="h389">5. 비용 — 정직한 숫자</h3>
+<h4 id="h391">5.1 렌트캐스트 API 가격 (사면 얼마인가)</h4>
+<div class="tw"><table><thead><tr><th>플랜</th><th>월 요금</th><th>포함 콜</th><th>초과 단가</th></tr></thead><tbody><tr><td>Developer</td><td>$0</td><td>50</td><td>$0.20</td></tr><tr><td>Foundation</td><td>$74</td><td>1,000</td><td>$0.06</td></tr><tr><td>Growth</td><td>$199</td><td>5,000</td><td>$0.03</td></tr><tr><td>Scale</td><td>$449</td><td>25,000</td><td>$0.015</td></tr></tbody></table></div>
+<p>[확인: rentcast.io/api]</p>
+<p>주의: <strong>콜 수 기준</strong>이다. 매물 1건 = 1콜이므로, 25,000콜은 "매물 2.5만 건 조회"다. 앱에서 목록을 매번 API로 부르면 금방 소진된다. 캐싱 없이 쓰면 비싸다.</p>
+<h4 id="h404">5.2 자체 취득 비용 (만드는 값)</h4>
+<div class="tw"><table><thead><tr><th>항목</th><th>A. 최소 검증</th><th>B. 남가주 5개 카운티 상용</th><th>C. 전국</th></tr></thead><tbody><tr><td>MLS 회비</td><td>$540/년 (월 $45)</td><td>동일</td><td>다중 MLS 수천$/년</td></tr><tr><td>CRMLS IDX URL</td><td>$7/URL/월</td><td>$7~$21</td><td>$50+</td></tr><tr><td>Trestle</td><td><strong>$0</strong> (브로커 2피드 무료)</td><td>$0</td><td>$0</td></tr><tr><td>VOW 라이선스</td><td>문의(비공개)</td><td>문의</td><td>문의</td></tr><tr><td>카운티 벌크</td><td>$0 (무료 GIS)</td><td>Riverside $66/파일 → 월 $110</td><td>$3,000</td></tr><tr><td>데이터 벤더</td><td>$0</td><td>Regrid $500 또는 BatchData $1,000</td><td>$25,000~$60,000</td></tr><tr><td>스크래핑 인프라</td><td>Apify $19</td><td>$299</td><td>$4,000</td></tr><tr><td>지오코딩</td><td>Census 무료</td><td>$200</td><td>$675</td></tr><tr><td>저장·컴퓨트</td><td>$50</td><td>$400</td><td>$6,000</td></tr><tr><td>법무 검토</td><td>$0</td><td>$300</td><td>$2,500</td></tr><tr><td><strong>월 합계</strong></td><td><strong>≈ $120</strong></td><td><strong>≈ $2,300</strong></td><td><strong>≈ $43,000~$78,000</strong></td></tr></tbody></table></div>
+<p>[03-public-records.md §8 기반, MLS 항목 추가]</p>
+<h4 id="h422">5.3 3안 비교 — 사기 / 만들기 / 섞기</h4>
+<div class="tw"><table><thead><tr><th></th><th>사기 (RentCast API)</th><th>만들기 (MLS+공적기록)</th><th>섞기 (권장)</th></tr></thead><tbody><tr><td>초기 비용</td><td>$449/월</td><td>$120/월 + 개발 2~3인월</td><td>$450~$700/월</td></tr><tr><td>정확성</td><td>중 (12~24h 지연, sold 결손)</td><td><strong>상</strong> (MLS 원본)</td><td>상 (매물) / 중 (보강)</td></tr><tr><td>쇼잉 지시문</td><td>❌</td><td>✅ (VOW)</td><td>✅</td></tr><tr><td><strong>사진·매물 설명</strong></td><td><strong>❌ (아예 없음)</strong></td><td>✅</td><td>✅</td></tr><tr><td>커버리지</td><td>전국 (얕음)</td><td>CA 광역 (깊음)</td><td>CA 깊음 + 전국 보조</td></tr><tr><td>재판매 권리</td><td>✅</td><td>⚠️ 별도 허가</td><td>혼합, 필드 태그로 관리</td></tr><tr><td>락인 리스크</td><td>높음 (언제든 중단)</td><td>중 (MLS 계약)</td><td>낮음 (이중 소스)</td></tr><tr><td>출시 속도</td><td>1주</td><td>3~4개월</td><td>4~6주 (보강재로 먼저)</td></tr></tbody></table></div>
+<p><strong>섞기가 답인 이유</strong>: 매물·쇼잉은 MLS가 아니면 제품이 성립하지 않고, 오프마켓·AVM·전국 커버리지는 자체 구축이 1년 걸린다. 두 요구를 한 소스로 풀려고 하면 반드시 하나가 망가진다.</p>
+<h4 id="h437">5.4 반드시 알아야 할 제약: 렌트캐스트로는 매물 앱이 안 된다</h4>
+<p>렌트캐스트 API에는 <strong>사진도, 매물 설명문도 없다.</strong> 소비자용 매물 앱에서 사진 없는 카드는 성립하지 않는다. 또한 <code>status</code>가 Active/Inactive 2값뿐이라 Coming Soon·Pending 구분이 안 되고, 쇼잉 지시문도 없다.</p>
+<p><strong>따라서 렌트캐스트는 "매물 소스"가 아니라 "보강 소스"다.</strong> 유일한 예외는 사진이 필요 없는 B2B 분석·AVM·오프마켓 리드 제품이다.</p>
+<h4 id="h443">5.5 판정: "사는 것"이 "만드는 것"보다 훨씬 싸다 (초기엔)</h4>
+<ul>
+<li>25,000콜/월 = $449. <strong>MLS 회비+URL+Trestle만 해도 $50/월이고, 거기에 개발·운영 인건비가 붙는다.</strong></li>
+<li>그래서 <strong>초기 6개월은 하이브리드</strong>가 합리적이다: 매물·쇼잉은 MLS(정확성), 오프마켓·AVM·소유자는 RentCast/BatchData API(속도).</li>
+<li>단, <strong>RentCast 의존은 전략적 리스크</strong>다. 약관이 "언제든 중단 가능·통보 노력"이고, 재판매는 허용하지만 IP는 그들 것이다. 매출이 붙으면 자체 파이프라인으로 이전해야 한다.</li>
+</ul>
+<hr>
+<h3 id="h451">6. 180일 실행 로드맵</h3>
+<h4 id="h453">0~30일 — 자격과 계약 (개발보다 먼저)</h4>
+<ul>
+<li>[ ] designated broker를 법인 구조에 맞게 정리 (법인-개인 정합)</li>
+<li>[ ] 참여 Association의 <strong>MLS-Only Broker</strong> 구독 신청 (예: OC Realtors)</li>
+<li>[ ] CRMLS IDX Request + <strong>Data Licensing Request Form</strong> 제출</li>
+<li>[ ] Trestle Technology Provider 계정 개설, CRMLS 라이선스 계약 체결</li>
+<li>[ ] <strong>CRMLS에 쇼잉 예약 use 서면 승인 질의</strong> (최대 미지수)</li>
+<li>[ ] VOW 라이선스 계약 별도 문의</li>
+<li>[ ] 처리방침·이용약관 초안 (PIPA §28-8 국외이전, CCPA, TCPA)</li>
+</ul>
+<h4 id="h463">31~60일 — 파이프라인</h4>
+<ul>
+<li>[ ] Trestle RESO 수집기 (증분 폴링, 12시간 이내 갱신)</li>
+<li>[ ] 상태 변경 이벤트 → 즉시 무효화 + noindex + 사이트맵 청소</li>
+<li>[ ] 출처 표기 컴포넌트 (가격/침실/면적/사진 인접, 설명 이상 폰트, "Courtesy of" 금지)</li>
+<li>[ ] CTA·"Tour" 버튼에 응답 에이전트 실명·소속 강제</li>
+<li>[ ] VOW 등록 플로우 (이메일·비밀번호, TOU 동의, 180일 명부)</li>
+<li>[ ] Coming Soon/Hold 상태 → 예약 버튼 비활성 게이트</li>
+</ul>
+<h4 id="h472">61~90일 — 보강재 + 쇼잉</h4>
+<ul>
+<li>[ ] Riverside 카운티 벌크 수집 (APN·주소 정규화)</li>
+<li>[ ] 필드 단위 출처 태그 + MLS 유래 필드 목록 관리</li>
+<li>[ ] 쇼잉 지시문 파서 (VOW/백오피스 필드)</li>
+<li>[ ] 예약 캘린더 + Listing Broker 통보 플로우 (9.8 준수)</li>
+<li>[ ] 예약 데이터 이용범위를 이용약관·브로커 합의에 명문화</li>
+</ul>
+<h4 id="h480">91~180일 — 확장과 고정</h4>
+<ul>
+<li>[ ] AVM 파일럿 (공적기록 라벨 + 자체 모델, MLS는 표시 목적 범위 내 사용)</li>
+<li>[ ] 외부 LLM은 "학습 미사용" 벤더만, 12.11.1 4요건 체크리스트 운영</li>
+<li>[ ] 타 카운티 확장 (SB·SD·LA·OC는 마스킹·위탁 구조 확인 후)</li>
+<li>[ ] 분기 규칙 개정 리뷰 (12.11.1, 19장, 14장)</li>
+<li>[ ] DRE 광고 표기·AB 723 이미지 고지 자동화</li>
+</ul>
+<hr>
+<h3 id="h490">7. 법·규정 — 요약 (상세는 <code>research/04-legal.md</code>)</h3>
+<div class="tw"><table><thead><tr><th>리스크</th><th>등급</th><th>완화</th></tr></thead><tbody><tr><td>MLS 피드를 목적 밖(재판매·API) 사용</td><td><strong>H</strong></td><td>계약서에 제3자 앱·API·화이트라벨 명시</td></tr><tr><td>사진 후속 사용 허가 없음</td><td><strong>H</strong></td><td>권리 체인, 워터마크 중복 금지</td></tr><tr><td>출처표기 누락·"Courtesy of"</td><td>M~H</td><td>디자인 시스템 강제</td></tr><tr><td>철회 매물 잔존</td><td>M~H</td><td>24h 무효화 SLA</td></tr><tr><td>VOW 데이터를 익명 방문자에게 노출</td><td>M~H</td><td>등록 요건 구현</td></tr><tr><td>MLS 레코드 외부 LLM 투입</td><td>M</td><td>학습 미사용 벤더, 세션 한정</td></tr><tr><td>DRE 광고 표기 누락</td><td>M</td><td>면허번호·책임브로커 상시 노출</td></tr></tbody></table></div>
+<p><strong>제재의 종착점은 벌금이 아니라 피드 상실이다.</strong> 2026년 Zillow-MRED, CRMLS-Compass 분쟁이 이를 보여준다 [확인: 04 §7.2].</p>
+<hr>
+<h3 id="h506">8. 함정 12개</h3>
+<ol>
+<li><strong>"MLS 데이터를 API로 재판매"</strong> — 재판매는 원칙 금지. 별도 허가 없이 앱 밖으로 내보내면 R1.</li>
+<li><strong>"렌트캐스트처럼 긁으면 되지"</strong> — 쇼잉 지시문·철회 반영·사진 권리가 전부 빠진다.</li>
+<li><strong>"공적기록은 다 열려 있다"</strong> — SB 카운티 소유자 전량 마스킹, LA 레코더 온라인 인덱스 없음.</li>
+<li><strong>"Coming Soon도 예약 받자"</strong> — 규칙 9.3 위반.</li>
+<li><strong>"출처 표기는 구석에 작게"</strong> — 폰트가 설명보다 작으면 불합격.</li>
+<li><strong>"Tour 버튼은 그냥 Tour"</strong> — 응답 주체가 누구인지 특정해야 한다.</li>
+<li><strong>"VOW 데이터를 랜딩페이지에"</strong> — 익명 방문자 노출은 위반.</li>
+<li><strong>"사진은 어차피 공개된 것"</strong> — VHT v. Zillow. 후속 사용은 우리가 피고.</li>
+<li><strong>"AI한테 매물 설명 요약시키자"</strong> — 12.11.1. 벤더 ToS 확인 없이 넣으면 위반.</li>
+<li><strong>"벤더 하나로 전국 커버리지"</strong> — 미국 MLS는 480개. 전국 상품은 없다.</li>
+<li><strong>"철회되면 나중에 지우지 뭐"</strong> — 24시간 내 무효화가 표준.</li>
+<li><strong>"쇼잉 예약은 IDX 붙이면 되는 것"</strong> — 계약 use에 없고, 지시문도 없다.</li>
+</ol>
+<hr>
+<h3 id="h523">9. 최종 권고</h3>
+<ol>
+<li><strong>매물은 MLS로 간다.</strong> 우리 라이선스의 최대 가치는 Trestle $85 면제와 계약 당사자 지위다. 스크래핑으로 시작하면 6개월 뒤 갈아엎는다.</li>
+<li><strong>쇼잉 use를 계약서에 먼저 넣는다.</strong> 이게 승인되지 않으면 제품 정의를 바꿔야 한다. 개발 전에 질의하라.</li>
+<li><strong>보강재는 사서 쓴다 — 단 사진은 못 산다.</strong> RentCast API에는 사진·설명이 없다. 매물 앱의 시각적 완성도는 MLS 사진에 의존하고, RentCast/BatchData는 오프마켓·AVM·소유자 보강에만 쓴다.</li>
+<li><strong>출처 태그를 필드 단위로 단다.</strong> MLS 유래 / 공적기록 / 벤더 / 스크래핑. 이게 컴플라이언스와 향후 재판매 협상의 기반이다.</li>
+<li><strong>스크래핑은 3역할로 한정한다.</strong> MLS 밖 지역, MVP, 폴백. 포털 ToS를 정면으로 이기는 싸움은 하지 않는다.</li>
+</ol>
+<hr>
+<h3 id="h533">10. 남은 미확인 (후속)</h3>
+<ol>
+<li>CRMLS VOW 정책 원문·수수료 (KB가 이미지)</li>
+<li>CRMLS의 쇼잉 예약 use 승인 가능성·조건</li>
+<li>Bridge Interactive / ListHub / MLS Grid 견적</li>
+<li>CRMLS Rules 전문 최신본 (KB 이미지 → 직접 요청)</li>
+<li>SB 122 세일즈세 (2027-01-01) 실제 요율</li>
+</ol>
+<hr>
+<h3 id="h543">부록 A. 핵심 출처</h3>
+<ul>
+<li>RentCast API 문서: <a href="https://developers.rentcast.io/reference/property-listings">https://developers.rentcast.io/reference/property-listings</a></li>
+<li>RentCast API 약관: <a href="https://www.rentcast.io/terms-api">https://www.rentcast.io/terms-api</a></li>
+<li>RentCast 가격: <a href="https://www.rentcast.io/api">https://www.rentcast.io/api</a></li>
+<li>RentCast 2022 FAQ (Wayback): <a href="https://web.archive.org/web/20220815000209/https://www.rentcast.io/api">https://web.archive.org/web/20220815000209/https://www.rentcast.io/api</a></li>
+<li>CRMLS IDX Resources: <a href="https://go.crmls.org/idx-resources/">https://go.crmls.org/idx-resources/</a></li>
+<li>CRMLS Rules &amp; Policies (2026-07-10): <a href="https://go.crmls.org/wp-content/uploads/2026/10/CRMLS-Rules-Policies-7.10.26_v2.pdf">https://go.crmls.org/wp-content/uploads/2026/10/CRMLS-Rules-Policies-7.10.26_v2.pdf</a></li>
+<li>CRMLS IDX vs VOW: <a href="https://kb.crmls.org/wp-content/uploads/2020/04/2026_IDX_vs_VOW_Key_Differences.pdf">https://kb.crmls.org/wp-content/uploads/2020/04/2026_IDX_vs_VOW_Key_Differences.pdf</a></li>
+<li>MLS Grid DLA / AI Addendum / IDX·VOW Rules: research/_raw/*.pdf</li>
+<li>RESO Web API: <a href="https://www.reso.org/reso-web-api/">https://www.reso.org/reso-web-api/</a></li>
+<li>Zillow robots: <a href="https://www.zillow.com/robots.txt">https://www.zillow.com/robots.txt</a></li>
+<li>Redfin ToS: <a href="https://www.redfin.com/about/terms-of-use">https://www.redfin.com/about/terms-of-use</a></li>
+<li>BatchData 가격: <a href="https://batchdata.io/pricing">https://batchdata.io/pricing</a></li>
+<li>DataTree 가격: <a href="https://dnastore.firstam.com/pricing/">https://dnastore.firstam.com/pricing/</a></li>
+<li>OC Realtors MLS-Only Broker: <a href="https://www.ocrealtors.org/membership/MLS-Only-Broker">https://www.ocrealtors.org/membership/MLS-Only-Broker</a></li>
+</ul>
+<h3 id="h560">부록 B. 조사 산출물</h3>
+<ul>
+<li><code>research/01-rentcast.md</code> — 렌트캐스트 실체 역추적 (425행, 인용 55건, 사실/정황/추정 3단 라벨 · 기술 지문·약관·창업자 발언 원문 포함)</li>
+<li><code>research/02-mls-feeds.md</code> — MLS 유통 구조·자격·비용</li>
+<li><code>research/03-public-records.md</code> — 공적기록·브로커·스크래핑 실측</li>
+<li><code>research/04-legal.md</code> — 판례·규정·리스크 등급표</li>
+</ul>
+<hr>
+<a id="part2"></a>
+<h4 id="h571">렌트캐스트가 쓰는 경로를 우리가 직접 하는 방법</h4>
+<blockquote>2026-12-04 · 리드 · 전제: 캘리포니아 브로커 라이선스 보유, 데이터 벤더에 돈 안 주고 직접 수집<br>표기: <strong>[확인]</strong> 직접 수신·확인 · <strong>[실무]</strong> 운영 관행 · <strong>[주의]</strong> 법적/기술적 리스크</blockquote>
+<hr>
+<h3 id="h578">0. 먼저 — "돈 안 주고"에는 두 가지가 있다</h3>
+<div class="tw"><table><thead><tr><th>종류</th><th>비용</th><th>얻는 것</th><th>리스크</th></tr></thead><tbody><tr><td><strong>A. 진짜 공짜 (공적기록·오픈데이터)</strong></td><td>$0</td><td>필지·평가·세금·거래·지오·인구</td><td>낮음. 단 <strong>매물은 없다</strong></td></tr><tr><td><strong>B. 돈은 안 주지만 우리가 기술·법 리스크를 내는 것 (포털 수집)</strong></td><td>$0~프록시비</td><td>매물·사진·상태</td><td><strong>ToS·차단·유지보수</strong></td></tr></tbody></table></div>
+<p>렌트캐스트는 A + B를 합니다. B에서 <strong>사진만 빼서</strong> 저작권 리스크를 제거했고, 그래서 "출처표기 없는 재판매"가 성립합니다.</p>
+<p><strong>우리가 그대로 하면</strong>: 매물·사진은 얻지만, <strong>쇼잉 지시문은 끝까지 안 나옵니다</strong>(MLS 내부 필드).</p>
+<hr>
+<h3 id="h591">1. A — 진짜 공짜: 카운티 공적기록</h3>
+<h4 id="h593">1.1 바로 되는 무료 ArcGIS REST (키 불필요)</h4>
+<div class="tw"><table><thead><tr><th>카운티</th><th>엔드포인트</th><th>규모</th><th>필드</th></tr></thead><tbody><tr><td>LA</td><td><code><a href="https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Assessor%20Parcel%20Data%20Roll%202026/FeatureServer/0</code>">https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Assessor%20Parcel%20Data%20Roll%202026/FeatureServer/0`</a></td><td><strong>486만 필지</strong></td><td>APN·주소·용도·면적·연식·평가액·거래일/가</td></tr><tr><td>San Diego (SANDAG)</td><td><code><a href="https://geo.sandag.org/server/rest/services/Hosted/Parcels/FeatureServer/0</code>">https://geo.sandag.org/server/rest/services/Hosted/Parcels/FeatureServer/0`</a></td><td><strong>108만 필지</strong></td><td><code>apn, situs_address, asr_land, asr_impr, docdate, docnmbr, total_lvg_area, bedrooms, baths, garage_stalls</code></td></tr><tr><td>San Bernardino</td><td><code><a href="https://services.arcgis.com/aA3snZwJfFkVyDuP/arcgis/rest/services/Parcels_for_San_Bernardino_County/FeatureServer/0</code>">https://services.arcgis.com/aA3snZwJfFkVyDuP/arcgis/rest/services/Parcels_for_San_Bernardino_County/FeatureServer/0`</a></td><td><strong>84만 필지</strong></td><td>단 <code>OwnerName</code>이 <strong>전량</strong> <code>"Protected Per CA Gov Code 7928.205"</code>로 마스킹</td></tr></tbody></table></div>
+<p>[확인: 03-public-records.md §2] — LA·SB는 무료 직접 호출 가능. SB 소유자는 포기해야 한다.</p>
+<p><strong>수집 패턴</strong> (offset 페이지네이션, <code>f=json</code>):</p>
+<pre><code>BASE=&quot;https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Assessor%20Parcel%20Data%20Roll%202026/FeatureServer/0/query&quot;
+curl -sG &quot;$BASE&quot; \
+  --data-urlencode &quot;where=1=1&quot; \
+  --data-urlencode &quot;outFields=*&quot; \
+  --data-urlencode &quot;returnGeometry=false&quot; \
+  --data-urlencode &quot;resultOffset=0&quot; \
+  --data-urlencode &quot;resultRecordCount=2000&quot; \
+  --data-urlencode &quot;f=json&quot;</code></pre>
+<ul>
+<li><code>exceededTransferLimit:true</code>면 offset을 올려 계속. 보통 2,000건/콜.</li>
+<li>전체 486만 건 ≈ 2,430콜. 하룻밤이면 끝난다. <strong>비용 0원.</strong></li>
+<li>원본 기하(폴리곤)는 <code>returnGeometry=false</code>로 빼고, 필요하면 나중에 <code>returnCentroid=true</code>만.</li>
+</ul>
+<h4 id="h618">1.2 무료지만 절차가 필요한 곳</h4>
+<ul>
+<li><strong>Orange / San Diego assessor</strong>: ParcelQuest에 위탁. SD는 <strong>30일 25회 무료</strong> [확인]. OC는 대면·서면만 [확인].</li>
+<li><strong>LA recorder</strong>: "온라인 인덱스 미제공" 공식 선언 [확인]. 검색 $0.50/성명/연도.</li>
+<li><strong>Riverside</strong>: 카탈로그 전면 공개, 파일당 $66, CPRA 계약 3종 [확인]. 여기만 유료 — 그래도 <strong>표준 모델</strong>로 삼을 것.</li>
+</ul>
+<h4 id="h624">1.3 CPRA(공공기록법) 요청</h4>
+<p>캘리포니아는 공공기록 요청권이 법정돼 있다. 평가 롤·레코더 인덱스의 <strong>벌크 추출물</strong>을 요청하고, 거부 사유는 서면으로 받아라. 실무 팁: (a) 파일 레이아웃 문서를 먼저 요청 (b) "기존 추출 포맷 그대로" 요청 (c) 수수료 상한(§408.1) 확인. [확인: 03 §3]</p>
+<h4 id="h628">1.4 공짜 오픈데이터 (지오·인구·리스크)</h4>
+<div class="tw"><table><thead><tr><th>소스</th><th>필드</th></tr></thead><tbody><tr><td>Census TIGER/Line, ACS</td><td>경계·인구·소득·점유형태·공실률</td></tr><tr><td>Census Geocoder</td><td>주소→좌표 (무료)</td></tr><tr><td>FEMA NFHL</td><td>홍수지대·BFE</td></tr><tr><td>HUD FMR</td><td>지역 임대료 기준</td></tr><tr><td>FHFA HPI</td><td>가격지수</td></tr><tr><td>OSM</td><td>도로·POI·건물 footprint 일부</td></tr></tbody></table></div>
+<p>이걸로 "무엇이 얼마짜리인가"는 만들 수 있다. <strong>"지금 팔리는가"는 안 된다.</strong></p>
+<hr>
+<h3 id="h643">2. B — 매물: 포털 수집 (렌트캐스트의 실제 방법)</h3>
+<h4 id="h645">2.1 사이트별 문법과 허용 범위</h4>
+<div class="tw"><table><thead><tr><th>사이트</th><th>robots</th><th>ToS</th><th>실무 판정</th></tr></thead><tbody><tr><td><strong>Zillow</strong></td><td>Allow 목록만 허용, 나머지 <code>Disallow: /</code>, <code>/api/</code> 금지, <strong>Crawl-delay 1</strong></td><td>명시 금지 없음</td><td>robots 준수하면 방어 가능. <strong>상세 URL은 <code>$</code>로 끝나는 목록 URL만</strong></td></tr><tr><td><strong>Redfin</strong></td><td><code>/stingray/*/*/newest_listings.rss</code> <strong>Allow</strong></td><td>§2.3.5 "사전 서면허가 없으면 금지"</td><td>RSS는 robots가 명시 허용한 합법 통로</td></tr><tr><td><strong>Realtor.com</strong></td><td>robots 허용 폭 넓음</td><td>robots 첫 줄이 "<strong>unauthorized</strong>" 경고</td><td>robots와 무관하게 ToS상 비인가</td></tr></tbody></table></div>
+<p>[확인: 각 사이트 robots.txt, 2026-12-04 직접 수신]</p>
+<p><strong>전략</strong>: Zillow sitemap(최신 매물 인덱스) + Redfin RSS(신규 매물) 조합. Realtor는 보조.</p>
+<h4 id="h657">2.2 Zillow 수집 — 실제 순서</h4>
+<ol>
+<li><strong>sitemap 인덱스</strong>에서 지역별 XML을 받는다 (<code>/xml/indexes/us/hdp/...</code>). robots에 sitemap이 공시돼 있다.</li>
+<li>상세 URL을 1초 간격으로 받는다 (<code>Crawl-delay: 1</code>). <strong>동시성 1~2</strong>.</li>
+<li>HTML에서 데이터를 뽑는다: JSON-LD(<code>application/ld+json</code>) + <code>__NEXT_DATA__</code> 스크립트 블록. 여기에 가격·침실·면적·상태·에이전트·사진 URL이 구조화돼 있다.</li>
+<li>사진은 <code>photos.zillowstatic.com</code> URL을 <strong>hotlink</strong>하거나 받아서 리사이즈.</li>
+</ol>
+<pre><code>import re, json, httpx
+def parse(html):
+    m = re.search(r&#x27;&lt;script id=&quot;__NEXT_DATA__&quot;[^&gt;]*&gt;(.*?)&lt;/script&gt;&#x27;, html, re.S)
+    if not m: return None
+    d = json.loads(m.group(1))
+    return d  # 경로는 사이트 개편마다 바뀜 → 파서를 얇게, 원본 JSON도 저장</code></pre>
+<p><strong>[주의]</strong></p>
+<ul>
+<li>robots상 <code>/homes/for_sale/...</code> 뒤에 <code>?searchQueryState=</code> 같은 파라미터를 붙이면 원칙 위반이다. → <strong>파라미터 없는 상세 URL만</strong> 쓰고, 지역 순회는 sitemap으로 한다.</li>
+<li>캡차/403이 뜨면: UA에 연락처 명기, 지수 백오프, 1 rps 유지. 그래도 막히면 주거용 프록시(Residential) 또는 Apify.</li>
+</ul>
+<h4 id="h677">2.3 Redfin — 가장 안전한 무료 통로</h4>
+<p>robots가 명시 허용한 RSS를 쓴다:</p>
+<pre><code>https://www.redfin.com/stingray/*/*/newest_listings.rss</code></pre>
+<ul>
+<li>신규 매물 목록·가격·주소가 XML로 온다. <strong>robots 명시 허용이라 ToS 논쟁에서 가장 안전</strong> [실무].</li>
+<li>상세 필드 보강은 상세 페이지 1회 fetch. 여기도 1 rps.</li>
+<li>Redfin Data Center CSV(월 단위 집계)는 별도로 받아 시장 맥락에 쓴다.</li>
+</ul>
+<h4 id="h687">2.4 사진 — 이게 진짜 난제</h4>
+<div class="tw"><table><thead><tr><th>방법</th><th>비용</th><th>리스크</th></tr></thead><tbody><tr><td>Zillow CDN hotlink</td><td>$0</td><td>원권리자(사진작가/브로커) 저작권. VHT v. Zillow 선례</td></tr><tr><td>다운로드 후 재호스팅</td><td>저장비</td><td>위와 동일 + CDN 비용</td></tr><tr><td>브로커/에이전트 업로드</td><td>$0</td><td>권리 명확. 단 초기 물량 없음</td></tr><tr><td>MLS IDX 사진</td><td>월 $45~</td><td><strong>권리·표시규칙 준수 필요하지만 가장 안전</strong></td></tr></tbody></table></div>
+<p><strong>실무 권장</strong>: ①브로커 업로드분 ②Zillow hotlink + "사진 출처" 표기. 문제 제기 오면 내리는 구조.</p>
+<h4 id="h698">2.5 차단 대응 (비용이 드는 지점)</h4>
+<div class="tw"><table><thead><tr><th>수단</th><th>비용</th><th>비고</th></tr></thead><tbody><tr><td>없음(1 rps, 소량)</td><td>$0</td><td>지역 1~2개면 가능</td></tr><tr><td>주거용 프록시</td><td>월 $50~200</td><td>Zillow는 데이터센터 IP를 강하게 막는다</td></tr><tr><td>Apify 기성 스크래퍼</td><td>Zillow 약 $0.90/1,000건</td><td>유지보수를 남에게 넘김, 월 $19부터</td></tr><tr><td>Bright Data/ScrapFly</td><td>월 $100~</td><td>대량·엔터프라이즈</td></tr></tbody></table></div>
+<p>[확인: 03 §5.5]</p>
+<p><strong>현실적 판정</strong>: "돈 안 주고"를 관철하면 여기서 월 $0~200이 새고, 셀렉터 깨짐 대응에 <strong>주 1~2시간</strong>이 계속 든다.</p>
+<hr>
+<h3 id="h713">3. 조합 추천 — 30일 스펙</h3>
+<h4 id="h715">3.1 무엇을 어떤 주기로</h4>
+<div class="tw"><table><thead><tr><th>데이터</th><th>소스</th><th>주기</th><th>저장</th></tr></thead><tbody><tr><td>필지·평가·거래</td><td>LA/SANDAG/SB ArcGIS</td><td>최초 1회 전체 + 월 1회 증분</td><td><code>parcel</code> 테이블</td></tr><tr><td>매물(호가·상태)</td><td>Zillow sitemap + Redfin RSS</td><td>일 1회 (지역 분할)</td><td><code>listing</code> + <code>listing_event</code></td></tr><tr><td>사진 URL</td><td>상세 파싱</td><td>매물과 동일</td><td>URL만(원본 hotlink)</td></tr><tr><td>지오·인구</td><td>Census/FEMA/HUD</td><td>분기</td><td><code>geo_context</code></td></tr><tr><td>시장 집계</td><td>Zillow Research/Redfin Data Center CSV</td><td>월</td><td><code>market_stat</code></td></tr></tbody></table></div>
+<h4 id="h725">3.2 스키마 최소 요건</h4>
+<pre><code>-- 절대 생략하면 안 되는 컬럼
+source            text not null      -- &#x27;zillow&#x27; | &#x27;redfin&#x27; | &#x27;county_la&#x27; | &#x27;mls&#x27;
+first_seen        timestamptz not null default now()
+last_seen         timestamptz not null default now()
+source_updated_at timestamptz
+raw_payload       jsonb              -- 원본 보존: 파서 깨져도 재처리 가능
+dedupe_key        text               -- 정규화 주소 + APN</code></pre>
+<ul>
+<li><code>last_seen</code>이 7일 이상 갱신 안 되면 <strong>비활성</strong> 처리. 화면엔 "확인 시각" 표기.</li>
+<li><code>dedupe_key</code>는 주소 정규화(도로명·시·우편) + APN. 렌트캐스트가 쓰는 방식과 동일하다.</li>
+</ul>
+<h4 id="h740">3.3 표시 규칙 (우리가 지킬 것)</h4>
+<ul>
+<li>리스팅 브로커·에이전트·연락처를 <strong>항상</strong> 표시 (RentCast가 주는 필드)</li>
+<li>면허번호·책임브로커 상시 노출 (DRE)</li>
+<li>"정보 제공, 실시간성 보장 안 함 / 쇼잉 가능 여부는 에이전트 확인" 고지</li>
+<li>사진은 출처 표기</li>
+<li>Coming Soon·Pending 구분이 없으므로 <strong>"예약 가능" 단정 금지</strong> → "쇼잉 요청"</li>
+</ul>
+<hr>
+<h3 id="h750">4. 법적 포지션 정리</h3>
+<div class="tw"><table><thead><tr><th>항목</th><th>판정</th></tr></thead><tbody><tr><td>공적기록 수집</td><td><strong>안전</strong>. 공공기록, 사실 데이터</td></tr><tr><td>Zillow robots 준수 수집</td><td><strong>방어 가능</strong>. 준수 자체가 허가의 증거</td></tr><tr><td>Redfin RSS</td><td><strong>가장 안전</strong>. robots 명시 Allow</td></tr><tr><td>Realtor.com</td><td>robots 허용이나 ToS "unauthorized" → 보조로만</td></tr><tr><td>사진 재호스팅</td><td><strong>우리가 피고</strong>. 원권리자 문제 제기 시 내릴 수 있게</td></tr><tr><td>데이터 재판매</td><td>공적기록은 가능, 포털 유래는 회색</td></tr></tbody></table></div>
+<p><strong>원칙</strong>: C&amp;D(중단 요구) 받으면 24시간 내 중단 스위치. 소스별로 분리 저장해 두면 "Zillow만 끄기"가 가능하다.</p>
+<hr>
+<h3 id="h765">5. 그래서 얼마나 걸리고 뭐가 남나</h3>
+<ul>
+<li><strong>기간</strong>: 필지 수집 1일, 매물 수집기 1~2주, 파서 안정화 2~3주. <strong>총 3~4주.</strong></li>
+<li><strong>비용</strong>: $0 (소량) ~ 월 $200 (프록시) + 서버.</li>
+<li><strong>남는 구멍</strong>: ✅ 매물·사진·주소는 얻는다 ❌ <strong>쇼잉 지시문</strong> ❌ Pending/Coming Soon 정확도 ❌ 폐쇄거래 신뢰도 ❌ 합법적 "IDX" 지위.</li>
+</ul>
+<hr>
+<h3 id="h773">6. 한 줄 비교</h3>
+<div class="tw"><table><thead><tr><th>경로</th><th>월 비용</th><th>매물</th><th>사진</th><th>쇼잉지시</th><th>정확도</th><th>개발</th></tr></thead><tbody><tr><td><strong>공적기록만</strong></td><td>$0</td><td>❌</td><td>❌</td><td>❌</td><td>평가·거래만</td><td>1일</td></tr><tr><td><strong>공적기록+포털 수집</strong></td><td>$0~200</td><td>✅</td><td>⚠️</td><td>❌</td><td>중</td><td>3~4주</td></tr><tr><td><strong>MLS (우리 라이선스 활용)</strong></td><td><strong>$50~120</strong></td><td>✅</td><td>✅</td><td>✅</td><td>상</td><td>6~10주</td></tr></tbody></table></div>
+<p><strong>MLS가 월 $50~120인 걸 감안하면 "무료"의 이득은 크지 않고, 대신 유지보수와 법적 회색지대를 산다.</strong> 다만 <strong>MLS 심사·계약을 기다리는 3~4개월을 벌 수 있다는 게 진짜 값어치</strong>다.</p>
+<blockquote>이 문서는 법률 자문이 아니다. 수집 착수 전 각 사이트 ToS 원문과 CRMLS 규정을 대조할 것.</blockquote>
+<hr>
+<a id="part3"></a>
+<blockquote>2026-12-04 · 리드 · 대상 결정: 매물 데이터를 MLS 대신 RentCast API로 확보<br>결론: <strong>단기(0~8주)는 맞다. 중기(3개월+)는 MLS를 병행해야 한다.</strong> "MLS를 안 거친다"가 아니라 "MLS를 나중에 붙일 수 있게 지금 시작한다"가 정확한 프레임이다.</blockquote>
+<hr>
+<h3 id="h794">1. 가능한가 — 계약상 가능하다</h3>
+<p>RentCast API License §1은 허용 범위에 다음을 명시한다 [확인].</p>
+<ul>
+<li>(iv) 제3자에게 <strong>서브라이선스·공개·표시·재판매·배포</strong> (공개·상업·유료 앱 포함)</li>
+<li>(vi) API 데이터를 <strong>시스템·애플리케이션에 저장</strong></li>
+<li>(v) <strong>AI·ML 학습</strong> 포함</li>
+<li>마케팅상 "<strong>attribution 없이</strong> 폭넓은 사용 허용"</li>
+</ul>
+<p>즉 "받아서 DB에 넣고 앱에 뿌린다"는 그들이 의도한 사용법이다. MLS IDX처럼 12시간 갱신·출처표기·철회 반영 의무도 계약상 없다.</p>
+<p><strong>따라서 법적으로는 지금 당장 시작할 수 있다.</strong> 문제는 계약이 아니라 제품 요건이다.</p>
+<hr>
+<h3 id="h809">2. 무엇이 되고 무엇이 안 되나</h3>
+<div class="tw"><table><thead><tr><th>요건</th><th>RentCast 단독</th><th>판정</th></tr></thead><tbody><tr><td>매물 목록·가격·면적·연식</td><td>제공</td><td>✅</td></tr><tr><td>매물 상태</td><td><strong>Active / Inactive 2값</strong></td><td>⚠️ Coming Soon·Pending·AUC 구분 불가</td></tr><tr><td><strong>사진</strong></td><td><strong>없음</strong></td><td>❌ 소비자 앱 치명적</td></tr><tr><td>매물 설명문</td><td>없음</td><td>❌</td></tr><tr><td><strong>쇼잉 지시문</strong></td><td>없음</td><td>❌ 자동 예약 불가</td></tr><tr><td>리스팅 에이전트 연락처</td><td>제공(name/phone/email)</td><td>✅ "예약 요청"은 가능</td></tr><tr><td>최신성</td><td>12~24시간 지연</td><td>⚠️ 유령 매물</td></tr><tr><td>매도(폐쇄) 데이터</td><td>카운티 지연(수 주~수 개월), 결손 큼</td><td>⚠️ 컴프·AVM 신뢰도</td></tr><tr><td>MLS 규정 준수</td><td>적용 안 됨(대신 보호도 없음)</td><td>⚠️</td></tr><tr><td>재판매·서브라이선스</td><td>허용</td><td>✅</td></tr></tbody></table></div>
+<p><strong>핵심 3개</strong></p>
+<ol>
+<li><strong>사진이 없다.</strong> 사진 없는 매물 카드는 소비자 앱에서 성립하지 않는다. 이게 최대 블로커다.</li>
+<li><strong>쇼잉 지시문이 없다.</strong> "지금 예약 가능한가"를 시스템이 알 수 없다. 예약 확정이 아니라 <strong>"요청 → 에이전트 응답"</strong>까지만 자동화된다.</li>
+<li><strong>상태가 2값이다.</strong> Coming Soon 매물에 "예약" 버튼을 열면 오인 표시가 된다.</li>
+</ol>
+<hr>
+<h3 id="h831">3. 비용은 얼마인가 — 싸다 (이게 이 안의 진짜 장점)</h3>
+<p>전국이 아니라 <strong>캘리포니아만</strong> 덮는다고 가정한다. 우편번호 약 2,700개, 페이지당 500건, 20 req/s [확인: 문서].</p>
+<div class="tw"><table><thead><tr><th>갱신 주기</th><th>월 콜 수</th><th>플랜</th><th>월 비용</th></tr></thead><tbody><tr><td>주 1회 전체 스윕</td><td>약 1.2만</td><td>Growth $199 + 초과 0.03</td><td><strong>약 $400</strong></td></tr><tr><td>주 2회</td><td>약 2.3만</td><td>Scale $449</td><td><strong>$449</strong></td></tr><tr><td>매일</td><td>약 8.1만</td><td>Scale + 초과 0.015</td><td><strong>약 $1,290</strong></td></tr></tbody></table></div>
+<p>(임대 매물은 별도 엔드포인트라 2배. 밀집 지역은 페이지네이션 오버헤드 추가.)</p>
+<p><strong>개발은 1~2주다.</strong> Trestle 커넥터·정규화·IDX 규칙 구현이 통째로 사라지고, <code>GET /listings/sale?zipCode=...&amp;limit=500&amp;offset=...</code> 루프 + diff 저장이면 끝난다.</p>
+<p>MLS 경로가 월 $50~120 + 개발 2~3인월인 것과 비교하면, <strong>초기 6개월 총비용은 RentCast가 압도적으로 싸다.</strong></p>
+<hr>
+<h3 id="h849">4. 그러나 숨은 비용이 있다</h3>
+<ol>
+<li><strong>사진을 어디서 구할 것인가.</strong> RentCast로는 못 산다. 선택지: (a) 사진 없이 출시 (b) Zillow 이미지 hotlink (저작권 리스크 재도입) (c) 에이전트/브로커 업로드 (d) MLS. (b)를 쓰면 "MLS 안 거친다"는 장점이 사진에서 무너진다.</li>
+<li><strong>유령 매물.</strong> 12~24시간 지연 + 철회 미반영. 소비자가 헛걸음하면 DRE 민원·평판 손실.</li>
+<li><strong>벤더 락인.</strong> SLA 없음, "언제든 수정·중단 가능, 통보는 노력" [확인: 약관]. 가격 인상·API 변경 시 서비스가 흔들린다.</li>
+<li><strong>책임 전가.</strong> 제3자 클레임의 조사·방어·화해 비용은 <strong>우리</strong> 몫 [확인: 약관]. "MLS 컴플라이언스는 말할 수 없다"고 창업자가 명시.</li>
+<li><strong>나중에 갈아엎기.</strong> MLS로 전환할 때 스키마·표시 규칙·중복 제거를 다시 짜야 한다. 처음부터 <code>source</code> 컬럼을 두지 않으면 재작업이 크다.</li>
+</ol>
+<hr>
+<h3 id="h859">5. 그럼 MLS는 언제 필요해지나 — 전환 트리거 4개</h3>
+<div class="tw"><table><thead><tr><th>트리거</th><th>의미</th></tr></thead><tbody><tr><td><strong>쇼잉 확정 예약</strong>을 제품 핵심으로</td><td>지시문·상태·대리계약 요건 필요 → MLS/VOW 필수</td></tr><tr><td><strong>사진 품질</strong>이 UX 경쟁력이 될 때</td><td>MLS 사진 라이선스 필요</td></tr><tr><td><strong>Pending/Coming Soon</strong> 노출</td><td>MLS 상태 필드 필요</td></tr><tr><td><strong>컴프·AVM을 판매 기능으로</strong></td><td>폐쇄거래 데이터 필요 → MLS 또는 벤더</td></tr></tbody></table></div>
+<p>반대로 아래면 RentCast 단독으로 충분하다.</p>
+<ul>
+<li>"매물 정보 + 에이전트 문의/예약 요청" 수준의 앱</li>
+<li>오프마켓·투자 분석 중심</li>
+<li>B2B 데이터 상품(사진 불필요)</li>
+</ul>
+<hr>
+<h3 id="h875">6. 권장 실행안 — 2단계, 지금 시작</h3>
+<h4 id="h877">Phase 0 (0~8주): RentCast로 출시</h4>
+<ul>
+<li>[ ] Scale 플랜 + 별도 키 2개(수집/서빙 분리), 20 rps 스로틀</li>
+<li>[ ] zip 단위 전체 스윕 + <code>lastSeenDate</code> 자체 기록</li>
+<li>[ ] <strong>스키마에 <code>source</code>, <code>first_seen</code>, <code>last_seen</code>, <code>source_updated_at</code> 컬럼을 처음부터</strong> 넣는다</li>
+<li>[ ] 매물 7일 미관측 시 자동 비활성 + "확인 시각" 표시</li>
+<li>[ ] 표시: 리스팅 브로커·에이전트·연락처 + 면허번호 + "정보 제공, 실시간성 보장 안 함" 고지</li>
+<li>[ ] 상태는 Active/Inactive만 노출하되 "쇼잉 가능" 단정 금지</li>
+<li>[ ] 예약은 <strong>요청형</strong>(에이전트에게 이메일/SMS) — 확정형 아님</li>
+<li>[ ] 사진은 (c) 브로커 업로드 우선, 없으면 플레이스홀더. (b) hotlink는 출처 표기</li>
+<li>[ ] 봇 차단(우리 앱 데이터 스크래핑 방지) — 약관상 의무</li>
+<li>[ ] 25,000콜 초과 시 enterprise 견적 문의</li>
+<li>[ ] <strong>MLS 서류는 이 기간에 병행</strong> (아래 Phase 1) — 기다리지 않는다</li>
+</ul>
+<h4 id="h891">Phase 1 (8주~6개월): MLS 병행, 이중 소스</h4>
+<ul>
+<li>[ ] designated broker 정리 → OC Realtors MLS-Only Broker → CRMLS IDX/VOW 라이선스</li>
+<li>[ ] 커버 지역은 MLS를 표시 원본으로, RentCast는 <strong>MLS 밖 지역 + AVM·소유자 보강</strong>으로 축소</li>
+<li>[ ] 표시 규칙 스위치: <code>source='mls'</code>면 IDX 표기·12h 갱신·철회 즉시 무효화 적용</li>
+<li>[ ] 중복 제거: 주소 슬러그 + APN 정규화 (RentCast가 쓰는 방식과 동일)</li>
+<li>[ ] 쇼잉 use 서면 승인 후 예약 확정 기능으로 승격</li>
+</ul>
+<hr>
+<h3 id="h901">7. 최종 판정</h3>
+<ul>
+<li><strong>"돈 내고 사서 우리 서버에 올린다"</strong>: 계약상 가능하고, 비용은 월 $400~1,300, 개발 1~2주. <strong>초기 검증에는 정답이다.</strong></li>
+<li><strong>"그래서 MLS는 안 거쳐도 된다"</strong>: 절반만 참. 사진·쇼잉 지시문·상태 세밀도·폐쇄거래 데이터는 끝까지 안 온다.</li>
+<li><strong>가장 나쁜 선택</strong>: RentCast로 출시하고 <code>source</code> 구분 없이 스키마를 굳힌 뒤, 6개월 후 MLS로 갈아엎는 것.</li>
+<li><strong>가장 좋은 선택</strong>: RentCast로 8주 안에 시장 검증을 끝내고, 그 사이 MLS 자격을 서류로 진행해 두는 이중 트랙.</li>
+</ul>
+<blockquote>주의: 이 문서는 계약·법률 자문이 아니다. RentCast 약관 전문과 CRMLS 규정을 계약 전 다시 대조할 것.</blockquote>
+<hr>
+<a id="part4"></a>
+<h2 id="h914">부록 — 조사 산출물</h2>
+<ul>
+<li><code>research/01-rentcast.md</code> — 렌트캐스트 실체 역추적 (인용 55건, 사실/정황/추정 라벨)</li>
+<li><code>research/02-mls-feeds.md</code> — MLS 유통 구조·자격·비용 (인용 103건)</li>
+<li><code>research/03-public-records.md</code> — 공적기록·브로커·스크래핑 실측 (소스 표 118행)</li>
+<li><code>research/04-legal.md</code> — 판례·규정·리스크 등급표 17종</li>
+</ul>
+<blockquote>이 문서는 법률 자문이 아니다. 계약 전 CRMLS Data Licensing·DRE 자문 필요.</blockquote></div></body></html>
